@@ -28,15 +28,20 @@ class MAIN:
 				self.fruit.randomize()
 
 	def check_fail(self):
+		global cause_of_death
 		if not 0 <= self.snake.body[0].x < settings.cell_number or not 0 <= self.snake.body[0].y < settings.cell_number:
 			self.game_over()
+			cause_of_death = "wall"			
 
 		for block in self.snake.body[1:]:
 			if block == self.snake.body[0]:
 				self.game_over()
+				cause_of_death = "self"
 		
 	def game_over(self):
 		self.snake.reset()
+		settings.playing_game = False
+		settings.game_over = True
 
 	def draw_grass(self):
 		grass_color = (167,209,61)
@@ -69,8 +74,6 @@ class MAIN:
 pygame.mixer.pre_init(44100,-16,2,512)
 pygame.init()
 clock = pygame.time.Clock()
-playing_game = False
-main_menu = True
 
 SCREEN_UPDATE = pygame.USEREVENT
 pygame.time.set_timer(SCREEN_UPDATE,150)
@@ -78,13 +81,16 @@ pygame.time.set_timer(SCREEN_UPDATE,150)
 main_game = MAIN()
 user_interface = gui.Gui()
 
+cause_of_death = ""
+
 while True:
+
 	for event in pygame.event.get():
 		if event.type == pygame.QUIT:
 			pygame.quit()
 			sys.exit()
 
-		if playing_game:
+		if settings.playing_game:
 			if event.type == SCREEN_UPDATE:
 				main_game.update()
 			if event.type == pygame.KEYDOWN:
@@ -97,15 +103,24 @@ while True:
 				if event.key == pygame.K_DOWN:
 					if main_game.snake.direction.y != -1:
 						main_game.snake.direction = Vector2(0,1)
-				if event.key == pygame.K_LEFT:
-					if main_game.snake.direction.x != 1:
-						main_game.snake.direction = Vector2(-1,0)
+				if main_game.snake.direction != Vector2(0,0):
+					if event.key == pygame.K_LEFT:
+						if main_game.snake.direction.x != 1:
+							main_game.snake.direction = Vector2(-1,0)
 
-	if playing_game:
+	if settings.playing_game:
 		settings.screen.fill((175,215,70))
 		main_game.draw_elements()
-	if main_menu:
+
+	elif settings.main_menu:
 		settings.screen.fill("#011c2e")
 		user_interface.main_menu()
+		user_interface.draw()
+
+	elif settings.game_over:
+		settings.screen.fill("#011c2e")
+		user_interface.game_over(cause_of_death)
+		user_interface.draw()
+
 	pygame.display.update()
 	clock.tick(60)
